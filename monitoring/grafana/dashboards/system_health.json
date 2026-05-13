@@ -1,0 +1,301 @@
+{
+  "dashboard": {
+    "title": "System Health Dashboard",
+    "tags": ["system", "health", "infrastructure"],
+    "timezone": "browser",
+    "schemaVersion": 16,
+    "version": 1,
+    "refresh": "30s",
+    "panels": [
+      {
+        "id": 1,
+        "title": "Active Sessions",
+        "type": "gauge",
+        "gridPos": {"x": 0, "y": 0, "w": 6, "h": 6},
+        "targets": [
+          {
+            "expr": "active_sessions",
+            "refId": "A"
+          }
+        ],
+        "options": {
+          "showThresholdLabels": true,
+          "showThresholdMarkers": true
+        },
+        "fieldConfig": {
+          "defaults": {
+            "unit": "short",
+            "min": 0,
+            "max": 15,
+            "thresholds": {
+              "mode": "absolute",
+              "steps": [
+                {"value": 0, "color": "green"},
+                {"value": 8, "color": "yellow"},
+                {"value": 10, "color": "red"}
+              ]
+            }
+          }
+        }
+      },
+      {
+        "id": 2,
+        "title": "Celery Queue Depth",
+        "type": "graph",
+        "gridPos": {"x": 6, "y": 0, "w": 9, "h": 6},
+        "targets": [
+          {
+            "expr": "celery_queue_length",
+            "legendFormat": "{{queue}}",
+            "refId": "A"
+          }
+        ],
+        "yaxes": [
+          {"format": "short", "label": "Tasks in Queue"},
+          {"format": "short"}
+        ]
+      },
+      {
+        "id": 3,
+        "title": "External API Error Rate",
+        "type": "graph",
+        "gridPos": {"x": 15, "y": 0, "w": 9, "h": 6},
+        "targets": [
+          {
+            "expr": "sum(rate(api_error_total[5m])) by (api_name)",
+            "legendFormat": "{{api_name}}",
+            "refId": "A"
+          }
+        ],
+        "yaxes": [
+          {"format": "ops", "label": "Errors/sec"},
+          {"format": "short"}
+        ],
+        "alert": {
+          "conditions": [
+            {
+              "evaluator": {"params": [0.1], "type": "gt"},
+              "operator": {"type": "and"},
+              "query": {"params": ["A", "5m", "now"]},
+              "reducer": {"params": [], "type": "avg"},
+              "type": "query"
+            }
+          ],
+          "executionErrorState": "alerting",
+          "frequency": "1m",
+          "handler": 1,
+          "name": "High API Error Rate",
+          "noDataState": "no_data"
+        }
+      },
+      {
+        "id": 4,
+        "title": "ChromaDB Collection Count",
+        "type": "stat",
+        "gridPos": {"x": 0, "y": 6, "w": 6, "h": 4},
+        "targets": [
+          {
+            "expr": "chromadb_collection_count",
+            "refId": "A"
+          }
+        ],
+        "options": {
+          "reduceOptions": {"values": false, "calcs": ["lastNotNull"]},
+          "textMode": "value_and_name",
+          "colorMode": "value"
+        }
+      },
+      {
+        "id": 5,
+        "title": "Service Uptime",
+        "type": "stat",
+        "gridPos": {"x": 6, "y": 6, "w": 18, "h": 4},
+        "targets": [
+          {
+            "expr": "up{job=\"fastapi-backend\"}",
+            "refId": "A"
+          },
+          {
+            "expr": "up{job=\"postgresql\"}",
+            "refId": "B"
+          },
+          {
+            "expr": "up{job=\"redis\"}",
+            "refId": "C"
+          },
+          {
+            "expr": "up{job=\"chromadb\"}",
+            "refId": "D"
+          },
+          {
+            "expr": "up{job=\"celery-worker\"}",
+            "refId": "E"
+          }
+        ],
+        "options": {
+          "reduceOptions": {"values": false, "calcs": ["lastNotNull"]},
+          "orientation": "horizontal",
+          "textMode": "name",
+          "colorMode": "background"
+        },
+        "fieldConfig": {
+          "defaults": {
+            "mappings": [
+              {"type": "value", "value": "0", "text": "DOWN"},
+              {"type": "value", "value": "1", "text": "UP"}
+            ],
+            "thresholds": {
+              "mode": "absolute",
+              "steps": [
+                {"value": 0, "color": "red"},
+                {"value": 1, "color": "green"}
+              ]
+            }
+          },
+          "overrides": [
+            {
+              "matcher": {"id": "byFrameRefID", "options": "A"},
+              "properties": [{"id": "displayName", "value": "FastAPI Backend"}]
+            },
+            {
+              "matcher": {"id": "byFrameRefID", "options": "B"},
+              "properties": [{"id": "displayName", "value": "PostgreSQL"}]
+            },
+            {
+              "matcher": {"id": "byFrameRefID", "options": "C"},
+              "properties": [{"id": "displayName", "value": "Redis"}]
+            },
+            {
+              "matcher": {"id": "byFrameRefID", "options": "D"},
+              "properties": [{"id": "displayName", "value": "ChromaDB"}]
+            },
+            {
+              "matcher": {"id": "byFrameRefID", "options": "E"},
+              "properties": [{"id": "displayName", "value": "Celery Worker"}]
+            }
+          ]
+        }
+      },
+      {
+        "id": 6,
+        "title": "API Errors by Type",
+        "type": "piechart",
+        "gridPos": {"x": 0, "y": 10, "w": 12, "h": 8},
+        "targets": [
+          {
+            "expr": "sum(api_error_total) by (error_type)",
+            "legendFormat": "{{error_type}}",
+            "refId": "A"
+          }
+        ],
+        "options": {
+          "legend": {"displayMode": "table", "placement": "right", "values": ["value", "percent"]},
+          "pieType": "pie"
+        }
+      },
+      {
+        "id": 7,
+        "title": "API Errors by API Name",
+        "type": "bargauge",
+        "gridPos": {"x": 12, "y": 10, "w": 12, "h": 8},
+        "targets": [
+          {
+            "expr": "sum(api_error_total) by (api_name)",
+            "legendFormat": "{{api_name}}",
+            "refId": "A"
+          }
+        ],
+        "options": {
+          "orientation": "horizontal",
+          "displayMode": "gradient",
+          "showUnfilled": true
+        }
+      },
+      {
+        "id": 8,
+        "title": "Revision Loop Frequency",
+        "type": "graph",
+        "gridPos": {"x": 0, "y": 18, "w": 12, "h": 6},
+        "targets": [
+          {
+            "expr": "sum(rate(revision_loop_total[5m])) by (iteration_count)",
+            "legendFormat": "{{iteration_count}} iterations",
+            "refId": "A"
+          }
+        ],
+        "yaxes": [
+          {"format": "ops", "label": "Loops/sec"},
+          {"format": "short"}
+        ]
+      },
+      {
+        "id": 9,
+        "title": "Vector Store Operation Duration",
+        "type": "graph",
+        "gridPos": {"x": 12, "y": 18, "w": 12, "h": 6},
+        "targets": [
+          {
+            "expr": "histogram_quantile(0.95, rate(vector_store_operation_duration_seconds_bucket[5m]))",
+            "legendFormat": "{{operation}} - P95",
+            "refId": "A"
+          }
+        ],
+        "yaxes": [
+          {"format": "s", "label": "Duration"},
+          {"format": "short"}
+        ]
+      },
+      {
+        "id": 10,
+        "title": "SSE Connection Status",
+        "type": "stat",
+        "gridPos": {"x": 0, "y": 24, "w": 24, "h": 4},
+        "targets": [
+          {
+            "expr": "sum(sse_connection_total{status=\"connected\"})",
+            "refId": "A"
+          },
+          {
+            "expr": "sum(sse_connection_total{status=\"disconnected\"})",
+            "refId": "B"
+          },
+          {
+            "expr": "sum(sse_connection_total{status=\"error\"})",
+            "refId": "C"
+          }
+        ],
+        "options": {
+          "reduceOptions": {"values": false, "calcs": ["lastNotNull"]},
+          "orientation": "horizontal",
+          "textMode": "value_and_name",
+          "colorMode": "value"
+        },
+        "fieldConfig": {
+          "overrides": [
+            {
+              "matcher": {"id": "byFrameRefID", "options": "A"},
+              "properties": [
+                {"id": "displayName", "value": "Connected"},
+                {"id": "color", "value": {"mode": "fixed", "fixedColor": "green"}}
+              ]
+            },
+            {
+              "matcher": {"id": "byFrameRefID", "options": "B"},
+              "properties": [
+                {"id": "displayName", "value": "Disconnected"},
+                {"id": "color", "value": {"mode": "fixed", "fixedColor": "yellow"}}
+              ]
+            },
+            {
+              "matcher": {"id": "byFrameRefID", "options": "C"},
+              "properties": [
+                {"id": "displayName", "value": "Errors"},
+                {"id": "color", "value": {"mode": "fixed", "fixedColor": "red"}}
+              ]
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

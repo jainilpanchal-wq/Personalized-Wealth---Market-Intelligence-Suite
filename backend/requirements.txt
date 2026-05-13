@@ -1,0 +1,65 @@
+# Web framework
+fastapi==0.111.1
+uvicorn[standard]==0.30.1
+
+# Data validation
+pydantic==2.7.4
+pydantic-settings==2.3.4
+
+# Database
+sqlalchemy[asyncio]==2.0.31
+asyncpg==0.29.0
+alembic==1.13.2
+
+# Task queue
+celery[redis]==5.3.6
+redis[hiredis]==5.0.7
+
+# Logging
+structlog==24.2.0
+
+# Rate limiting
+slowapi==0.1.9
+
+# NLP / Embeddings
+tiktoken==0.7.0
+sentence-transformers==3.0.1
+
+# Vector database
+chromadb==0.5.3
+
+# LLM orchestration
+langchain==0.2.11
+langchain-core==0.2.27
+langgraph==0.2.4
+openai==1.35.14
+
+# Market data
+yfinance==0.2.40
+pandas==2.2.2
+numpy==1.26.4
+
+# HTTP client
+aiohttp==3.9.5
+
+# HTML parsing
+beautifulsoup4==4.12.3
+lxml==5.2.2
+
+# Observability
+prometheus-fastapi-instrumentator==7.0.0
+prometheus-client==0.20.0
+opentelemetry-sdk==1.25.0
+opentelemetry-instrumentation-fastapi==0.46b0
+opentelemetry-instrumentation-celery==0.46b0
+opentelemetry-exporter-otlp==1.25.0
+
+# Testing
+pytest==8.2.2
+pytest-asyncio==0.23.7
+httpx==0.27.0
+hypothesis==6.108.5
+
+# Utilities
+python-dotenv==1.0.1
+python-multipart==0.0.9

@@ -1,0 +1,61 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: fastapi-backend
+  labels:
+    app: wealth-intel
+    component: fastapi-backend
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: wealth-intel
+      component: fastapi-backend
+  template:
+    metadata:
+      labels:
+        app: wealth-intel
+        component: fastapi-backend
+    spec:
+      containers:
+      - name: fastapi
+        image: wealth-intel/backend:latest  # Replace with your registry
+        imagePullPolicy: Always
+        ports:
+        - containerPort: 8000
+          name: http
+        command:
+        - uvicorn
+        - app.main:app
+        - --host
+        - "0.0.0.0"
+        - --port
+        - "8000"
+        - --workers
+        - "2"
+        envFrom:
+        - configMapRef:
+            name: app-config
+        - secretRef:
+            name: app-secrets
+        resources:
+          requests:
+            memory: "512Mi"
+            cpu: "500m"
+          limits:
+            memory: "2Gi"
+            cpu: "2000m"
+        livenessProbe:
+          httpGet:
+            path: /api/v1/health
+            port: 8000
+          initialDelaySeconds: 30
+          periodSeconds: 30
+          timeoutSeconds: 10
+        readinessProbe:
+          httpGet:
+            path: /api/v1/health
+            port: 8000
+          initialDelaySeconds: 10
+          periodSeconds: 10
+          timeoutSeconds: 5

@@ -1,0 +1,183 @@
+groups:
+  - name: agent_sla_alerts
+    interval: 30s
+    rules:
+      # Alert when SEC Filer agent exceeds 30s SLA
+      - alert: SECFilerAgentSLAExceeded
+        expr: histogram_quantile(0.95, rate(agent_execution_duration_seconds_bucket{agent_name="SEC_Filer"}[5m])) > 30
+        for: 5m
+        labels:
+          severity: warning
+          component: agent
+        annotations:
+          summary: "SEC Filer agent P95 latency exceeds 30s SLA"
+          description: "SEC Filer agent P95 execution time is {{ $value }}s (threshold: 30s)"
+
+      # Alert when Sentiment Analyst agent exceeds 20s SLA
+      - alert: SentimentAnalystAgentSLAExceeded
+        expr: histogram_quantile(0.95, rate(agent_execution_duration_seconds_bucket{agent_name="Sentiment_Analyst"}[5m])) > 20
+        for: 5m
+        labels:
+          severity: warning
+          component: agent
+        annotations:
+          summary: "Sentiment Analyst agent P95 latency exceeds 20s SLA"
+          description: "Sentiment Analyst agent P95 execution time is {{ $value }}s (threshold: 20s)"
+
+      # Alert when Technical Analyst agent exceeds 20s SLA
+      - alert: TechnicalAnalystAgentSLAExceeded
+        expr: histogram_quantile(0.95, rate(agent_execution_duration_seconds_bucket{agent_name="Technical_Analyst"}[5m])) > 20
+        for: 5m
+        labels:
+          severity: warning
+          component: agent
+        annotations:
+          summary: "Technical Analyst agent P95 latency exceeds 20s SLA"
+          description: "Technical Analyst agent P95 execution time is {{ $value }}s (threshold: 20s)"
+
+      # Alert when Critic agent exceeds 15s SLA
+      - alert: CriticAgentSLAExceeded
+        expr: histogram_quantile(0.95, rate(agent_execution_duration_seconds_bucket{agent_name="Critic"}[5m])) > 15
+        for: 5m
+        labels:
+          severity: warning
+          component: agent
+        annotations:
+          summary: "Critic agent P95 latency exceeds 15s SLA"
+          description: "Critic agent P95 execution time is {{ $value }}s (threshold: 15s)"
+
+  - name: report_generation_alerts
+    interval: 30s
+    rules:
+      # Critical alert when report generation exceeds 60s SLA
+      - alert: ReportGenerationSLAExceeded
+        expr: histogram_quantile(0.95, rate(report_generation_duration_seconds_bucket[5m])) > 60
+        for: 5m
+        labels:
+          severity: critical
+          component: orchestrator
+        annotations:
+          summary: "Report generation P95 latency exceeds 60s SLA"
+          description: "Report generation P95 time is {{ $value }}s (threshold: 60s)"
+
+      # Warning when report generation approaches SLA
+      - alert: ReportGenerationApproachingSLA
+        expr: histogram_quantile(0.95, rate(report_generation_duration_seconds_bucket[5m])) > 50
+        for: 5m
+        labels:
+          severity: warning
+          component: orchestrator
+        annotations:
+          summary: "Report generation P95 latency approaching 60s SLA"
+          description: "Report generation P95 time is {{ $value }}s (threshold: 60s)"
+
+  - name: api_error_alerts
+    interval: 30s
+    rules:
+      # Alert on high API error rate
+      - alert: HighAPIErrorRate
+        expr: rate(api_error_total[5m]) > 0.1
+        for: 5m
+        labels:
+          severity: warning
+          component: external_api
+        annotations:
+          summary: "High external API error rate detected"
+          description: "API {{ $labels.api_name }} error rate is {{ $value }} errors/sec"
+
+      # Alert on specific API failures
+      - alert: EDGARAPIFailure
+        expr: rate(api_error_total{api_name="edgar"}[5m]) > 0.05
+        for: 3m
+        labels:
+          severity: critical
+          component: external_api
+        annotations:
+          summary: "SEC EDGAR API experiencing failures"
+          description: "EDGAR API error rate is {{ $value }} errors/sec"
+
+  - name: cache_performance_alerts
+    interval: 60s
+    rules:
+      # Alert on low cache hit rate
+      - alert: LowCacheHitRate
+        expr: (rate(cache_hit_total[10m]) / (rate(cache_hit_total[10m]) + rate(cache_miss_total[10m]))) < 0.3
+        for: 10m
+        labels:
+          severity: warning
+          component: cache
+        annotations:
+          summary: "Cache hit rate below 30%"
+          description: "Current cache hit rate is {{ $value }} (target: >40%)"
+
+  - name: system_health_alerts
+    interval: 30s
+    rules:
+      # Alert on high active sessions
+      - alert: HighActiveSessions
+        expr: active_sessions > 10
+        for: 5m
+        labels:
+          severity: warning
+          component: orchestrator
+        annotations:
+          summary: "High number of active sessions"
+          description: "Currently {{ $value }} active sessions (limit: 10)"
+
+      # Alert on agent failures
+      - alert: HighAgentFailureRate
+        expr: rate(agent_execution_duration_seconds_count{status="failed"}[5m]) > 0.1
+        for: 5m
+        labels:
+          severity: critical
+          component: agent
+        annotations:
+          summary: "High agent failure rate detected"
+          description: "Agent {{ $labels.agent_name }} failure rate is {{ $value }}"
+
+  - name: infrastructure_alerts
+    interval: 60s
+    rules:
+      # PostgreSQL connection issues
+      - alert: PostgreSQLDown
+        expr: up{job="postgresql"} == 0
+        for: 1m
+        labels:
+          severity: critical
+          component: database
+        annotations:
+          summary: "PostgreSQL is down"
+          description: "PostgreSQL database is not responding"
+
+      # Redis connection issues
+      - alert: RedisDown
+        expr: up{job="redis"} == 0
+        for: 1m
+        labels:
+          severity: critical
+          component: cache
+        annotations:
+          summary: "Redis is down"
+          description: "Redis cache is not responding"
+
+      # ChromaDB connection issues
+      - alert: ChromaDBDown
+        expr: up{job="chromadb"} == 0
+        for: 2m
+        labels:
+          severity: warning
+          component: vector_store
+        annotations:
+          summary: "ChromaDB is down"
+          description: "ChromaDB vector store is not responding"
+
+      # Celery worker issues
+      - alert: CeleryWorkerDown
+        expr: up{job="celery-worker"} == 0
+        for: 1m
+        labels:
+          severity: critical
+          component: worker
+        annotations:
+          summary: "Celery worker is down"
+          description: "No Celery workers are responding"

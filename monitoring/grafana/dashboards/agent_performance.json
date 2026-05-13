@@ -1,0 +1,169 @@
+{
+  "dashboard": {
+    "title": "Agent Performance Dashboard",
+    "tags": ["agents", "performance"],
+    "timezone": "browser",
+    "schemaVersion": 16,
+    "version": 1,
+    "refresh": "30s",
+    "panels": [
+      {
+        "id": 1,
+        "title": "Per-Agent Average Execution Time",
+        "type": "graph",
+        "gridPos": {"x": 0, "y": 0, "w": 12, "h": 8},
+        "targets": [
+          {
+            "expr": "rate(agent_execution_duration_seconds_sum{status=\"completed\"}[5m]) / rate(agent_execution_duration_seconds_count{status=\"completed\"}[5m])",
+            "legendFormat": "{{agent_name}}",
+            "refId": "A"
+          }
+        ],
+        "yaxes": [
+          {"format": "s", "label": "Avg Duration"},
+          {"format": "short"}
+        ],
+        "legend": {"show": true, "alignAsTable": true, "avg": true, "current": true}
+      },
+      {
+        "id": 2,
+        "title": "Per-Agent Error Rate",
+        "type": "graph",
+        "gridPos": {"x": 12, "y": 0, "w": 12, "h": 8},
+        "targets": [
+          {
+            "expr": "rate(agent_execution_duration_seconds_count{status=\"failed\"}[5m]) / rate(agent_execution_duration_seconds_count[5m])",
+            "legendFormat": "{{agent_name}}",
+            "refId": "A"
+          }
+        ],
+        "yaxes": [
+          {"format": "percentunit", "label": "Error Rate"},
+          {"format": "short"}
+        ],
+        "alert": {
+          "conditions": [
+            {
+              "evaluator": {"params": [0.1], "type": "gt"},
+              "operator": {"type": "and"},
+              "query": {"params": ["A", "5m", "now"]},
+              "reducer": {"params": [], "type": "avg"},
+              "type": "query"
+            }
+          ],
+          "executionErrorState": "alerting",
+          "frequency": "1m",
+          "handler": 1,
+          "name": "High Agent Error Rate",
+          "noDataState": "no_data"
+        }
+      },
+      {
+        "id": 3,
+        "title": "Retry Rate by Agent",
+        "type": "bargauge",
+        "gridPos": {"x": 0, "y": 8, "w": 12, "h": 8},
+        "targets": [
+          {
+            "expr": "sum(rate(agent_retry_total[5m])) by (agent_name)",
+            "legendFormat": "{{agent_name}}",
+            "refId": "A"
+          }
+        ],
+        "options": {
+          "orientation": "horizontal",
+          "displayMode": "gradient",
+          "showUnfilled": true
+        },
+        "fieldConfig": {
+          "defaults": {
+            "unit": "ops",
+            "thresholds": {
+              "mode": "absolute",
+              "steps": [
+                {"value": 0, "color": "green"},
+                {"value": 0.1, "color": "yellow"},
+                {"value": 0.5, "color": "red"}
+              ]
+            }
+          }
+        }
+      },
+      {
+        "id": 4,
+        "title": "Agent Execution Count (Success vs Failure)",
+        "type": "graph",
+        "gridPos": {"x": 12, "y": 8, "w": 12, "h": 8},
+        "targets": [
+          {
+            "expr": "sum(rate(agent_execution_duration_seconds_count{status=\"completed\"}[5m])) by (agent_name)",
+            "legendFormat": "{{agent_name}} - Success",
+            "refId": "A"
+          },
+          {
+            "expr": "sum(rate(agent_execution_duration_seconds_count{status=\"failed\"}[5m])) by (agent_name)",
+            "legendFormat": "{{agent_name}} - Failed",
+            "refId": "B"
+          }
+        ],
+        "yaxes": [
+          {"format": "ops", "label": "Executions/sec"},
+          {"format": "short"}
+        ],
+        "seriesOverrides": [
+          {"alias": "/.* - Failed/", "color": "#F2495C", "bars": true, "lines": false}
+        ]
+      },
+      {
+        "id": 5,
+        "title": "Agent P95 Latency Comparison",
+        "type": "bargauge",
+        "gridPos": {"x": 0, "y": 16, "w": 24, "h": 6},
+        "targets": [
+          {
+            "expr": "histogram_quantile(0.95, rate(agent_execution_duration_seconds_bucket[5m]))",
+            "legendFormat": "{{agent_name}}",
+            "refId": "A"
+          }
+        ],
+        "options": {
+          "orientation": "horizontal",
+          "displayMode": "lcd",
+          "showUnfilled": true
+        },
+        "fieldConfig": {
+          "defaults": {
+            "unit": "s",
+            "thresholds": {
+              "mode": "absolute",
+              "steps": [
+                {"value": 0, "color": "green"},
+                {"value": 15, "color": "yellow"},
+                {"value": 20, "color": "orange"},
+                {"value": 30, "color": "red"}
+              ]
+            }
+          }
+        }
+      },
+      {
+        "id": 6,
+        "title": "Token Usage by Agent",
+        "type": "graph",
+        "gridPos": {"x": 0, "y": 22, "w": 24, "h": 8},
+        "targets": [
+          {
+            "expr": "sum(rate(token_usage_total[5m])) by (agent_name, token_type)",
+            "legendFormat": "{{agent_name}} - {{token_type}}",
+            "refId": "A"
+          }
+        ],
+        "yaxes": [
+          {"format": "short", "label": "Tokens/sec"},
+          {"format": "short"}
+        ],
+        "stack": true
+      }
+    ]
+  }
+}

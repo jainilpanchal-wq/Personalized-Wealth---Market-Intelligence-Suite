@@ -1,0 +1,44 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: chromadb
+  labels:
+    app: wealth-intel
+    component: chromadb
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: wealth-intel
+      component: chromadb
+  template:
+    metadata:
+      labels:
+        app: wealth-intel
+        component: chromadb
+    spec:
+      containers:
+      - name: chromadb
+        image: chromadb/chroma:0.5.3
+        ports:
+        - containerPort: 8000
+          name: http
+        env:
+        - name: IS_PERSISTENT
+          value: "TRUE"
+        - name: ANONYMIZED_TELEMETRY
+          value: "FALSE"
+        volumeMounts:
+        - name: chromadb-data
+          mountPath: /chroma/chroma
+        resources:
+          requests:
+            memory: "512Mi"
+            cpu: "500m"
+          limits:
+            memory: "2Gi"
+            cpu: "2000m"
+      volumes:
+      - name: chromadb-data
+        persistentVolumeClaim:
+          claimName: chromadb-pvc

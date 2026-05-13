@@ -1,0 +1,204 @@
+{
+  "dashboard": {
+    "title": "Cache Efficiency Dashboard",
+    "tags": ["cache", "performance"],
+    "timezone": "browser",
+    "schemaVersion": 16,
+    "version": 1,
+    "refresh": "30s",
+    "panels": [
+      {
+        "id": 1,
+        "title": "Cache Hit Rate",
+        "type": "gauge",
+        "gridPos": {"x": 0, "y": 0, "w": 8, "h": 8},
+        "targets": [
+          {
+            "expr": "(sum(rate(cache_hit_total[5m])) / (sum(rate(cache_hit_total[5m])) + sum(rate(cache_miss_total[5m])))) * 100",
+            "refId": "A"
+          }
+        ],
+        "options": {
+          "showThresholdLabels": true,
+          "showThresholdMarkers": true
+        },
+        "fieldConfig": {
+          "defaults": {
+            "unit": "percent",
+            "min": 0,
+            "max": 100,
+            "thresholds": {
+              "mode": "absolute",
+              "steps": [
+                {"value": 0, "color": "red"},
+                {"value": 30, "color": "orange"},
+                {"value": 40, "color": "yellow"},
+                {"value": 60, "color": "green"}
+              ]
+            }
+          }
+        }
+      },
+      {
+        "id": 2,
+        "title": "Cache Hits vs Misses",
+        "type": "graph",
+        "gridPos": {"x": 8, "y": 0, "w": 16, "h": 8},
+        "targets": [
+          {
+            "expr": "sum(rate(cache_hit_total[5m]))",
+            "legendFormat": "Cache Hits",
+            "refId": "A"
+          },
+          {
+            "expr": "sum(rate(cache_miss_total[5m]))",
+            "legendFormat": "Cache Misses",
+            "refId": "B"
+          }
+        ],
+        "yaxes": [
+          {"format": "ops", "label": "Operations/sec"},
+          {"format": "short"}
+        ],
+        "seriesOverrides": [
+          {"alias": "Cache Hits", "color": "#73BF69"},
+          {"alias": "Cache Misses", "color": "#F2495C"}
+        ]
+      },
+      {
+        "id": 3,
+        "title": "Cache Hits by Ticker",
+        "type": "table",
+        "gridPos": {"x": 0, "y": 8, "w": 12, "h": 8},
+        "targets": [
+          {
+            "expr": "topk(10, sum(rate(cache_hit_total[5m])) by (ticker))",
+            "format": "table",
+            "instant": true,
+            "refId": "A"
+          }
+        ],
+        "transformations": [
+          {
+            "id": "organize",
+            "options": {
+              "renameByName": {
+                "ticker": "Ticker",
+                "Value": "Hit Rate (ops/s)"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "id": 4,
+        "title": "Token Usage Per Agent (Stacked)",
+        "type": "graph",
+        "gridPos": {"x": 12, "y": 8, "w": 12, "h": 8},
+        "targets": [
+          {
+            "expr": "sum(rate(token_usage_total[5m])) by (agent_name)",
+            "legendFormat": "{{agent_name}}",
+            "refId": "A"
+          }
+        ],
+        "yaxes": [
+          {"format": "short", "label": "Tokens/sec"},
+          {"format": "short"}
+        ],
+        "stack": true,
+        "fill": 5
+      },
+      {
+        "id": 5,
+        "title": "Cache Performance Metrics",
+        "type": "stat",
+        "gridPos": {"x": 0, "y": 16, "w": 24, "h": 4},
+        "targets": [
+          {
+            "expr": "sum(cache_hit_total)",
+            "refId": "A"
+          },
+          {
+            "expr": "sum(cache_miss_total)",
+            "refId": "B"
+          },
+          {
+            "expr": "(sum(rate(cache_hit_total[5m])) / (sum(rate(cache_hit_total[5m])) + sum(rate(cache_miss_total[5m])))) * 100",
+            "refId": "C"
+          }
+        ],
+        "options": {
+          "reduceOptions": {"values": false, "calcs": ["lastNotNull"]},
+          "orientation": "horizontal",
+          "textMode": "value_and_name",
+          "colorMode": "value"
+        },
+        "fieldConfig": {
+          "overrides": [
+            {
+              "matcher": {"id": "byFrameRefID", "options": "A"},
+              "properties": [
+                {"id": "displayName", "value": "Total Cache Hits"},
+                {"id": "unit", "value": "short"}
+              ]
+            },
+            {
+              "matcher": {"id": "byFrameRefID", "options": "B"},
+              "properties": [
+                {"id": "displayName", "value": "Total Cache Misses"},
+                {"id": "unit", "value": "short"}
+              ]
+            },
+            {
+              "matcher": {"id": "byFrameRefID", "options": "C"},
+              "properties": [
+                {"id": "displayName", "value": "Current Hit Rate"},
+                {"id": "unit", "value": "percent"}
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": 6,
+        "title": "Token Usage by Model",
+        "type": "piechart",
+        "gridPos": {"x": 0, "y": 20, "w": 12, "h": 8},
+        "targets": [
+          {
+            "expr": "sum(token_usage_total) by (model_name)",
+            "legendFormat": "{{model_name}}",
+            "refId": "A"
+          }
+        ],
+        "options": {
+          "legend": {"displayMode": "table", "placement": "right", "values": ["value", "percent"]},
+          "pieType": "donut"
+        }
+      },
+      {
+        "id": 7,
+        "title": "Prompt vs Completion Tokens",
+        "type": "graph",
+        "gridPos": {"x": 12, "y": 20, "w": 12, "h": 8},
+        "targets": [
+          {
+            "expr": "sum(rate(token_usage_total{token_type=\"prompt\"}[5m]))",
+            "legendFormat": "Prompt Tokens",
+            "refId": "A"
+          },
+          {
+            "expr": "sum(rate(token_usage_total{token_type=\"completion\"}[5m]))",
+            "legendFormat": "Completion Tokens",
+            "refId": "B"
+          }
+        ],
+        "yaxes": [
+          {"format": "short", "label": "Tokens/sec"},
+          {"format": "short"}
+        ]
+      }
+    ]
+  }
+}

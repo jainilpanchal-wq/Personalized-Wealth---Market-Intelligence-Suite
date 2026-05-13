@@ -1,0 +1,55 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: app-config
+  labels:
+    app: wealth-intel
+data:
+  # Application
+  ENVIRONMENT: "production"
+  DEBUG: "false"
+  
+  # PostgreSQL
+  POSTGRES_HOST: "postgresql"
+  POSTGRES_PORT: "5432"
+  POSTGRES_DB: "wealth_intel"
+  POSTGRES_USER: "postgres"
+  
+  # Redis
+  REDIS_HOST: "redis"
+  REDIS_PORT: "6379"
+  REDIS_DB_CACHE: "0"
+  REDIS_DB_BROKER: "1"
+  
+  # ChromaDB
+  CHROMADB_HOST: "chromadb"
+  CHROMADB_PORT: "8000"
+  
+  # Ollama
+  OLLAMA_BASE_URL: "http://ollama:11434"
+  
+  # Cache settings
+  REPORT_CACHE_TTL_SECONDS: "900"
+  MAX_CONCURRENT_SESSIONS: "10"
+  
+  # RAG settings
+  RAG_CHUNK_SIZE_TOKENS: "512"
+  RAG_CHUNK_OVERLAP_TOKENS: "50"
+  RAG_DEFAULT_TOP_K: "10"
+  RAG_MAX_TOP_K: "50"
+  RAG_EMBEDDING_MODEL: "all-MiniLM-L6-v2"
+  RAG_MAX_CONTEXT_TOKENS: "4096"
+  
+  # Agent SLA timeouts (seconds)
+  AGENT_A_TIMEOUT: "30"
+  AGENT_B_TIMEOUT: "20"
+  AGENT_C_TIMEOUT: "20"
+  AGENT_D_TIMEOUT: "15"
+  SUMMARY_TIMEOUT: "15"
+  
+  # Retry settings
+  RETRY_MAX_ATTEMPTS: "3"
+  RETRY_BASE_DELAY: "1.0"
+  
+  # Reddit
+  REDDIT_USER_AGENT: "WealthIntelSuite/1.0"
